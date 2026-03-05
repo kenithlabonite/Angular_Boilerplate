@@ -1,0 +1,16 @@
+﻿﻿<div class="dashboard-layout">
+  <div class="admin-sidebar">
+    <div class="details-card">
+      <h1>Hi {{account?.firstName}}!</h1>
+      <p>You're logged in with Angular 15 & JWT!!</p>
+      <div class="role-badge">Role: {{account?.role}}</div>
+    </div>
+  </div>
+
+  <div class="ai-main-content">
+    <h2 class="welcome-title">WELCOME TO AI ASSISTANCE</h2>
+    <div class="chat-holder">
+      <app-chat></app-chat>
+    </div>
+  </div>
+</div>

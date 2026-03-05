@@ -1,0 +1,456 @@
+<div class="container-fluid pt-4 px-4">
+
+    <!-- ============================================================ -->
+    <!-- VIEW: USERS LIST -->
+    <!-- ============================================================ -->
+    <ng-container *ngIf="view === 'users'">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 class="mb-0">👥 All Users' Tasks</h4>
+        </div>
+
+        <div *ngIf="loading" class="text-center py-5">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="mt-2 text-muted">Loading users...</p>
+        </div>
+
+        <div *ngIf="!loading" class="row g-3">
+            <div *ngFor="let user of users" class="col-xl-3 col-md-4 col-sm-6">
+                <div class="card shadow-sm h-100 user-card" (click)="selectUser(user)">
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="avatar-circle me-3 flex-shrink-0">
+                                {{ (user.firstName || '?').charAt(0).toUpperCase() }}{{ (user.lastName ||
+                                '').charAt(0).toUpperCase() }}
+                            </div>
+                            <div>
+                                <strong class="d-block">{{ user.firstName }} {{ user.lastName }}</strong>
+                                <small class="text-muted">{{ user.email }}</small>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between mt-auto">
+                            <span class="badge bg-primary">{{ user.totalTasks }} Total</span>
+                            <span class="badge bg-warning text-dark">{{ user.activeTasks }} Active</span>
+                            <span class="badge bg-success">{{ user.completedTasks }} Done</span>
+                        </div>
+                        <div class="mt-2">
+                            <span class="badge" [class.bg-danger]="user.role === 'Admin'"
+                                [class.bg-secondary]="user.role !== 'Admin'">{{ user.role }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div *ngIf="users.length === 0" class="col-12 text-center text-muted py-5">No users found.</div>
+        </div>
+    </ng-container>
+
+    <!-- ============================================================ -->
+    <!-- VIEW: TASKS FOR SELECTED USER -->
+    <!-- ============================================================ -->
+    <ng-container *ngIf="view === 'tasks' && selectedUser">
+
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+
+            <div class="d-flex align-items-center gap-3">
+                <button class="btn btn-outline-secondary btn-sm" (click)="goBack()">← Back to Users</button>
+                <div>
+                    <h5 class="mb-0">📋 {{ selectedUser.firstName }} {{ selectedUser.lastName }}'s Tasks</h5>
+                    <small class="text-muted">{{ selectedUser.email }}</small>
+                </div>
+            </div>
+
+           
+            <div class="d-flex gap-2">
+
+                <!-- Summary Dropdown -->
+                <div class="dropdown">
+                    <button class="btn btn-outline-info btn-sm dropdown-toggle" type="button"
+                        data-bs-toggle="dropdown" aria-expanded="false">
+                        📊 Summary
+                    </button>
+                    <ul class="dropdown-menu p-2" style="min-width: 340px;">
+
+                        <!-- Completed Toggle -->
+                        <!-- <li>
+                            <button class="btn btn-outline-success btn-sm w-100 d-flex justify-content-between align-items-center"
+                                (click)="showCompletedList = !showCompletedList; $event.stopPropagation()">
+                                <span>✔ Completed</span>
+                                <span class="badge bg-success ms-2">{{ completedTasks.length }}</span>
+                            </button>
+                            <div *ngIf="showCompletedList" class="mt-1 border rounded" style="max-height:200px; overflow-y:auto;">
+                                <div *ngIf="completedTasks.length === 0" class="px-3 py-2 text-muted small">No completed tasks.</div>
+                                <div *ngFor="let task of completedTasks" class="px-3 py-2 border-bottom d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <small class="text-decoration-line-through text-muted d-block fw-bold">{{ task.title }}</small>
+                                        <small class="text-muted" style="font-size:0.7rem;">🕐 {{ task.created_at | date:'short' }}</small>
+                                    </div>
+                                    <button class="btn btn-xs btn-outline-warning ms-2" title="Reopen"
+                                        (click)="updateStatus(task, 'Pending'); $event.stopPropagation()">↩</button>
+                                </div>
+                            </div>
+                        </li> -->
+
+                        <li><hr class="dropdown-divider"></li>
+
+                        <!-- Deactivated Toggle -->
+                        <li>
+                            <button class="btn btn-outline-secondary btn-sm w-100 d-flex justify-content-between align-items-center"
+                                (click)="showDeactivatedList = !showDeactivatedList; $event.stopPropagation()">
+                                <span>🚫 Deactivated</span>
+                                <span class="badge bg-secondary ms-2">{{ deactivatedTasks.length }}</span>
+                            </button>
+                            <div *ngIf="showDeactivatedList" class="mt-1 border rounded" style="max-height:200px; overflow-y:auto;">
+                                <div *ngIf="deactivatedTasks.length === 0" class="px-3 py-2 text-muted small">No deactivated tasks.</div>
+                                <div *ngFor="let task of deactivatedTasks" class="px-3 py-2 border-bottom d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <small class="text-muted d-block fw-bold">{{ task.title }}</small>
+                                        <small class="text-muted" style="font-size:0.7rem;">🕐 {{ task.created_at | date:'short' }}</small>
+                                    </div>
+                                    <button class="btn btn-xs btn-outline-danger ms-2" title="Delete"
+                                        (click)="deleteTask(task.id); $event.stopPropagation()">✕</button>
+                                </div>
+                            </div>
+                        </li>
+
+                    </ul>
+                </div>
+
+                <button class="btn btn-outline-info btn-sm" (click)="showLog = !showLog">
+                    {{ showLog ? '📋 Hide Log' : '📋 Activity Log' }}
+                </button>
+                    <button class="btn btn-primary btn-sm" (click)="showForm = !showForm">+ New Task</button>
+                </div>
+            </div>
+
+        <!-- Success / Duplicate Error -->
+        <div *ngIf="showSuccess" class="d-flex justify-content-center mb-3">
+            <div class="alert alert-success py-1 px-3 small mb-0 shadow-sm">✅ Task created successfully!</div>
+        </div>
+        <div *ngIf="showDuplicateError" class="d-flex justify-content-center mb-3">
+            <div class="alert alert-warning py-1 px-3 small mb-0 shadow-sm">⚠️ A task with this title already exists.
+            </div>
+        </div>
+        <div *ngIf="showDeadlineError" class="d-flex justify-content-center mb-3">
+        <div class="alert alert-danger py-1 px-3 small mb-0 shadow-sm">
+            ❌ Invalid deadline — the selected date is in the past.
+        </div>
+        </div>
+        <!-- Activity Log -->
+        <div *ngIf="showLog" class="card mb-4 shadow-sm border-info">
+            <div class="card-header bg-info text-white d-flex justify-content-between">
+                <strong>📋 Activity Log</strong>
+                <small>{{ logs.length }} entries</small>
+            </div>
+            <div class="card-body p-0" style="max-height:220px; overflow-y:auto;">
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Time</th>
+                            <th>User</th>
+                            <th>Action</th>
+                            <th>Task</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    <tr *ngFor="let log of logs">
+                        <td><small>{{ log.time | date:'short' }}</small></td>
+                        <td><small>{{ log.user }}</small></td>
+                        <td>
+                            <span class="badge" 
+                                [class.bg-primary]="log.action === 'Created'"
+                                [class.bg-warning]="log.action === 'Edited'"
+                                [class.text-dark]="log.action === 'Edited'">
+                                {{ log.action }}
+                            </span>
+                        </td>
+                        <td><small>{{ log.task }}</small></td>
+                    </tr>
+                        <tr *ngIf="logs.length === 0">
+                            <td colspan="4" class="text-center text-muted py-2">No activity yet.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Create Task Form -->
+        <div *ngIf="showForm" class="card p-3 mb-4 shadow-sm">
+            <h6 class="mb-3">Create New Task for {{ selectedUser.firstName }}</h6>
+            <div class="mb-2">
+                <input class="form-control" [class.is-invalid]="showFormError && !newTask.title"
+                    placeholder="Task title" [(ngModel)]="newTask.title" />
+                <div class="invalid-feedback">Title is required</div>
+            </div>
+            <div class="mb-2">
+                <textarea class="form-control" rows="3" [class.is-invalid]="showFormError && !newTask.description"
+                    placeholder="Describe the task... (AI will auto-set priority)"
+                    [(ngModel)]="newTask.description"></textarea>
+                <div class="invalid-feedback">Description is required</div>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small text-muted">📅 Deadline (optional)</label>
+                <input type="date" class="form-control" [(ngModel)]="newTask.deadline" [min]="today" />
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-success btn-sm" (click)="createTask()">✓ Create</button>
+            <button class="btn btn-secondary btn-sm"
+                (click)="showForm = false; showFormError = false; showDuplicateError = false; showDeadlineError = false">
+                Cancel
+            </button>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div *ngIf="loading" class="text-center py-4">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="mt-2 text-muted">Loading tasks...</p>
+        </div>
+
+        <!-- 4 Column Task Layout -->
+        <div *ngIf="!loading" class="row g-3">
+
+            <!-- HIGH -->
+            <div class="col-xl-3 col-md-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+                        <strong>🔴 High Priority</strong>
+                        <span class="badge bg-white text-danger">{{ highTasks.length }}</span>
+                    </div>
+                    <div class="card-body p-2">
+                        <div *ngIf="highTasks.length === 0" class="text-center text-muted py-3">No high priority tasks
+                        </div>
+                        <div *ngFor="let task of highTasks" class="task-card border rounded p-2 mb-2">
+                            <ng-container *ngTemplateOutlet="taskCard; context: { task: task }"></ng-container>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MEDIUM -->
+            <div class="col-xl-3 col-md-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+                        <strong>🟡 Medium Priority</strong>
+                        <span class="badge bg-white text-dark">{{ mediumTasks.length }}</span>
+                    </div>
+                    <div class="card-body p-2">
+                        <div *ngIf="mediumTasks.length === 0" class="text-center text-muted py-3">No medium priority
+                            tasks</div>
+                        <div *ngFor="let task of mediumTasks" class="task-card border rounded p-2 mb-2">
+                            <ng-container *ngTemplateOutlet="taskCard; context: { task: task }"></ng-container>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LOW -->
+            <div class="col-xl-3 col-md-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                        <strong>🟢 Low Priority</strong>
+                        <span class="badge bg-white text-success">{{ lowTasks.length }}</span>
+                    </div>
+                    <div class="card-body p-2">
+                        <div *ngIf="lowTasks.length === 0" class="text-center text-muted py-3">No low priority tasks
+                        </div>
+                        <div *ngFor="let task of lowTasks" class="task-card border rounded p-2 mb-2">
+                            <ng-container *ngTemplateOutlet="taskCard; context: { task: task }"></ng-container>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- COMPLETED -->
+            <div class="col-xl-3 col-md-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+                        <strong>✅ Completed</strong>
+                        <span class="badge bg-white text-secondary">{{ completedTasks.length }}</span>
+                    </div>
+                    <div class="card-body p-2">
+                        <div *ngIf="completedTasks.length === 0" class="text-center text-muted py-3">No completed tasks
+                        </div>
+                        <div *ngFor="let task of completedTasks" class="task-card border rounded p-2 mb-2 opacity-75">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <strong class="d-block text-decoration-line-through text-muted">{{ task.title
+                                        }}</strong>
+                                    <small class="text-muted">{{ task.description }}</small>
+                                    <span class="badge bg-success d-block mt-1" style="width:fit-content">{{ task.status
+                                        }}</span>
+                                    <small class="text-muted d-block mt-1">
+                                        📅 <ng-container *ngIf="safeDate(task.deadline); else noDeadlineComp">{{
+                                            safeDate(task.deadline) | date:'mediumDate' }}</ng-container>
+                                        <ng-template #noDeadlineComp><span class="text-danger">No
+                                                deadline</span></ng-template>
+                                    </small>
+                                    <small class="text-muted">🕐 {{ task.created_at | date:'short' }}</small>
+                                    <small
+                                        class="badge badge-sm bg-{{ task.priority === 'High' ? 'danger' : task.priority === 'Medium' ? 'warning text-dark' : 'success' }} d-block mt-1"
+                                        style="width:fit-content">{{ task.priority }}</small>
+                                </div>
+                                <div class="d-flex flex-column gap-1 ms-2">
+                                    <!-- Hiding management buttons for users as per request -->
+                                    <button class="btn btn-xs btn-outline-secondary" title="Deactivate" (click)="promptDeactivate(task.id)">🚫</button>
+                                    <!-- <button class="btn btn-xs btn-outline-danger" title="Delete" (click)="deleteTask(task.id)">✕</button> -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reusable Task Card Template -->
+        <ng-template #taskCard let-task="task">
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="flex-grow-1">
+                    <strong class="d-block">{{ task.title }}</strong>
+                    <small class="text-muted">{{ task.description }}</small>
+                    <div class="mt-1">
+                        <span class="badge" [class.bg-warning]="task.status === 'Pending'"
+                            [class.text-dark]="task.status === 'Pending'"
+                            [class.bg-success]="task.status === 'Completed'">{{ task.status }}</span>
+                    </div>
+                    <small class="text-muted d-block mt-1">
+                        📅 <ng-container *ngIf="safeDate(task.deadline); else noDate">{{ safeDate(task.deadline) |
+                            date:'mediumDate' }}</ng-container>
+                        <ng-template #noDate><span class="text-danger">No deadline</span></ng-template>
+                    </small>
+                    <small class="text-muted">🕐 {{ task.created_at | date:'short' }}</small>
+                    <small *ngIf="task.updated_at" class="d-block text-info" style="font-size:0.7rem;">
+                        ✏️ Edited: {{ task.updated_at | date:'short' }}
+                    </small>
+                    <small *ngIf="task.creator" class="d-block text-muted mt-1">👤 {{ task.creator.firstName }} {{
+                        task.creator.lastName }}</small>
+                </div>
+                <div class="d-flex flex-column gap-1 ms-2">
+                    <button class="btn btn-xs btn-outline-success" *ngIf="task.status !== 'Completed'" title="Complete"
+                        (click)="updateStatus(task, 'Completed')">✓</button>
+                    <button class="btn btn-xs btn-outline-warning" *ngIf="task.status === 'Completed'" title="Reopen"
+                        (click)="updateStatus(task, 'Pending')">↩</button>
+                    <button class="btn btn-xs btn-outline-primary" title="Edit" (click)="openEdit(task)">✏️</button>
+                    <button class="btn btn-xs btn-outline-secondary" title="Deactivate"
+                        (click)="promptDeactivate(task.id)">🚫</button>
+                    <!-- <button class="btn btn-xs btn-outline-danger" title="Delete"
+                        (click)="deleteTask(task.id)">✕</button> -->
+                </div>
+            </div>
+        </ng-template>
+
+    </ng-container>
+
+    <!-- ============================================================ -->
+    <!-- MODALS -->
+    <!-- ============================================================ -->
+
+    <!-- Edit Modal (Admin) -->
+    <div class="modal-backdrop fade show" *ngIf="showEditModal" style="opacity:0.5;"></div>
+    <div class="modal fade show d-block" *ngIf="showEditModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">✏️ Edit Task</h5>
+                    <button type="button" class="btn-close btn-close-white" (click)="showEditModal = false"></button>
+                </div>
+                <div class="modal-body">
+                    <div *ngIf="editError" class="alert alert-danger py-1 small">{{ editError }}</div>
+                    <div class="mb-2">
+                        <label class="form-label small">Title</label>
+                        <input class="form-control" [(ngModel)]="editTask.title" />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">Description</label>
+                        <textarea class="form-control" rows="3" [(ngModel)]="editTask.description"></textarea>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">Priority</label>
+                        <select class="form-select" [(ngModel)]="editTask.priority">
+                            <option value="High">🔴 High</option>
+                            <option value="Medium">🟡 Medium</option>
+                            <option value="Low">🟢 Low</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">📅 Deadline</label>
+                        <input type="date" class="form-control" [(ngModel)]="editTask.deadlineInput" [min]="today" />
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button class="btn btn-secondary btn-sm" (click)="showEditModal = false">Cancel</button>
+                    <button class="btn btn-primary btn-sm" (click)="submitEdit()">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Deactivate Modal -->
+    <div class="modal-backdrop fade show" *ngIf="showDeactivateModal" style="opacity:0.5;"></div>
+    <div class="modal fade show d-block" *ngIf="showDeactivateModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title">🚫 Deactivate Task</h5>
+                    <button type="button" class="btn-close" (click)="showDeactivateModal = false"></button>
+                </div>
+                <div class="modal-body py-2">
+                    <p class="mb-1">Deactivate this task? It will be hidden from view but not permanently deleted.</p>
+                </div>
+                <div class="modal-footer py-2">
+                    <button class="btn btn-secondary btn-sm" (click)="showDeactivateModal = false">Cancel</button>
+                    <button class="btn btn-warning btn-sm" (click)="confirmDeactivate()">Yes, Deactivate</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Modal -->
+    <div class="modal-backdrop fade show" *ngIf="showDeleteModal" style="opacity:0.5;"></div>
+    <div class="modal fade show d-block" *ngIf="showDeleteModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title">⚠️ Delete Task</h5>
+                    <button type="button" class="btn-close btn-close-white" (click)="showDeleteModal = false"></button>
+                </div>
+                <div class="modal-body py-2">
+                    <p class="mb-1">Are you sure you want to delete this task?</p>
+                    <p class="text-muted small mb-0">This action <strong>cannot be undone</strong>.</p>
+                </div>
+                <div class="modal-footer py-2">
+                    <button class="btn btn-secondary btn-sm" (click)="showDeleteModal = false">Cancel</button>
+                    <button class="btn btn-danger btn-sm" (click)="confirmDelete()">Yes, Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<style>
+    .avatar-circle {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        font-weight: 700;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .task-card {
+        transition: background 0.15s;
+    }
+
+    .task-card:hover {
+        background: #f8f9fa;
+    }
+
+    .btn-xs {
+        padding: 2px 6px;
+        font-size: 0.7rem;
+    }
+</style>
